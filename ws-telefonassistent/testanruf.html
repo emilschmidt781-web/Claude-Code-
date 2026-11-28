@@ -1,0 +1,365 @@
+<title>W&amp;S Testanruf</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Playfair+Display:wght@500&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: links das Telefon (Gespräch), rechts das Handy von Ricky (SMS mit der Rückrufnotiz). Farben aus der W&S-Website. */
+:root {
+  --bg: #f4f6fa; --surface: #ffffff; --fg: #111827; --text: #2a3342; --muted: #5f6b7d; --line: #e2e7ef;
+  --navy: #0b1f3a; --accent: #2f5fd6; --accent-soft: #e6edfc; --on-accent: #ffffff;
+  --call: #1f9d55; --hang: #d64545; --sms: #e9ecf2;
+  --serif: "Playfair Display", Georgia, "Times New Roman", serif;
+  --sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0a1424; --surface: #111e33; --fg: #eef2f8; --text: #cdd6e4; --muted: #8b98ad; --line: #22324d;
+  --navy: #e6edfc; --accent: #7b9cf0; --accent-soft: #1a2c4f; --on-accent: #0a1424;
+  --call: #3fbf75; --hang: #f07070; --sms: #1b2a44; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0a1424; --surface: #111e33; --fg: #eef2f8; --text: #cdd6e4; --muted: #8b98ad; --line: #22324d;
+  --navy: #e6edfc; --accent: #7b9cf0; --accent-soft: #1a2c4f; --on-accent: #0a1424;
+  --call: #3fbf75; --hang: #f07070; --sms: #1b2a44; color-scheme: dark }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1040px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: flex; flex-direction: column; gap: 6px; margin-bottom: 22px; }
+.eyebrow { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--serif); font-weight: 500; color: var(--navy); font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.15; margin: 0; text-wrap: balance; }
+header p { margin: 0; max-width: 62ch; color: var(--muted); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .grid { grid-template-columns: minmax(0, 1fr); } }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; min-width: 0; }
+.callbar { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.avatar { width: 40px; height: 40px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-weight: 700; flex: none; }
+.who { min-width: 0; flex: 1 1 160px; }
+.who b { display: block; color: var(--fg); font-weight: 700; }
+.status { font-family: var(--mono); font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.status.live { color: var(--call); }
+
+.btn { font: inherit; font-weight: 600; border: 0; border-radius: 999px; padding: 10px 18px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.btn:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.btn.call { background: var(--call); color: #fff; }
+.btn.hang { background: var(--hang); color: #fff; }
+.btn.ghost { background: var(--accent-soft); color: var(--accent); }
+.btn.mic { background: var(--accent); color: var(--on-accent); }
+.btn.mic.listening { background: var(--hang); color: #fff; }
+
+.log { height: 420px; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.msg { max-width: 82%; padding: 10px 14px; border-radius: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg.ki { background: var(--accent-soft); color: var(--fg); align-self: flex-start; border-bottom-left-radius: 4px; }
+.msg.du { background: var(--accent); color: var(--on-accent); align-self: flex-end; border-bottom-right-radius: 4px; }
+.msg.info { align-self: center; max-width: 100%; background: none; color: var(--muted); font-size: 13px; text-align: center; padding: 2px 8px; }
+.msg.partial { opacity: .65; }
+.empty { margin: auto; text-align: center; color: var(--muted); max-width: 40ch; display: flex; flex-direction: column; gap: 14px; align-items: center; }
+
+.compose { display: flex; gap: 8px; padding: 12px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+.compose input { flex: 1 1 200px; min-width: 0; font: inherit; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+
+aside { display: flex; flex-direction: column; gap: 16px; }
+.phone { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.phone h2 { margin: 0; font-size: 14px; color: var(--fg); display: flex; justify-content: space-between; gap: 8px; }
+.phone h2 span { font-family: var(--mono); font-weight: 400; font-size: 12px; color: var(--muted); }
+.sms { background: var(--sms); color: var(--fg); border-radius: 14px 14px 14px 4px; padding: 12px 14px; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.sms small { display: block; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.none { color: var(--muted); font-size: 14px; }
+.tips { padding: 16px; font-size: 14px; }
+.tips h2 { margin: 0 0 8px; font-size: 14px; color: var(--fg); }
+.tips ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.tips button { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-decoration: underline; text-underline-offset: 2px; }
+.foot { margin-top: 18px; font-size: 13px; color: var(--muted); max-width: 70ch; }
+@media (prefers-reduced-motion: no-preference) { .msg { animation: in .18s ease-out; } @keyframes in { from { opacity: 0; transform: translateY(4px); } } }
+</style>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Testanruf · KI-Telefonassistent</span>
+    <h1>Rufen Sie W&amp;S Karrierepartner an</h1>
+    <p>Spielen Sie einen Anrufer, etwa ein Unternehmen, das Personal sucht, oder jemanden, der einen Job sucht. Der Assistent nimmt das Anliegen auf, und rechts sehen Sie die SMS, die Ricky danach bekommen würde.</p>
+  </header>
+
+  <div class="grid">
+    <section class="panel" aria-label="Telefonat">
+      <div class="callbar">
+        <div class="avatar" aria-hidden="true">W&amp;S</div>
+        <div class="who"><b>W&amp;S Karrierepartner</b><span class="status" id="status">Bereit</span></div>
+        <button class="btn call" id="callBtn" type="button">📞 Anrufen</button>
+        <button class="btn hang" id="hangBtn" type="button" hidden>Auflegen</button>
+      </div>
+      <div class="log" id="log" aria-live="polite">
+        <div class="empty" id="empty">
+          <span>Tippen Sie auf <b>Anrufen</b>. Sie können sprechen (Mikrofon) oder schreiben. Ton an, dann hören Sie die Antworten auch.</span>
+        </div>
+      </div>
+      <form class="compose" id="compose" hidden>
+        <button class="btn mic" id="micBtn" type="button" hidden>🎙️ Sprechen</button>
+        <input id="say" autocomplete="off" placeholder="Was sagen Sie?" aria-label="Was Sie sagen">
+        <button class="btn ghost" id="sendBtn" type="submit">Senden</button>
+      </form>
+    </section>
+
+    <aside>
+      <section class="panel phone" aria-label="SMS an Ricky">
+        <h2>📱 Rickys Handy <span>SMS von der Twilio-Nummer</span></h2>
+        <div id="smsList"><p class="none">Noch keine Rückrufnotiz. Sie erscheint hier, sobald der Anrufer die Zusammenfassung bestätigt hat.</p></div>
+      </section>
+      <section class="panel tips">
+        <h2>Ideen zum Testen</h2>
+        <ul id="ideas">
+          <li><button type="button">Hallo, wir suchen zwei Elektroniker für unseren Betrieb in Kitzingen.</button></li>
+          <li><button type="button">Ich bin Buchhalterin und suche was Neues in Würzburg, aber diskret.</button></li>
+          <li><button type="button">Was kostet das für mich als Bewerber?</button></li>
+          <li><button type="button">Habe ich mit meinem Lebenslauf Chancen bei Ihnen?</button></li>
+          <li><button type="button">Wie viel zahlt man als Firma bei Ihnen?</button></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+
+  <p class="foot">Hinweis: Diese Testseite nutzt Ihr eigenes Claude-Konto und ein schnelles Modell, damit es sich wie ein Telefonat anfühlt. Am echten Telefon läuft dieselbe Gesprächsführung über Twilio. Die Stellenliste aus der Google-Tabelle ist hier nicht verbunden, und es wird keine echte SMS verschickt.</p>
+</div>
+
+<script>
+const BEGRUESSUNG = "Guten Tag, hier ist der digitale Assistent von W&S Karrierepartner. Herr Wagner ist gerade nicht erreichbar. Ich bin eine KI und nehme gern Ihr Anliegen auf, damit er Sie zurückruft. Suchen Sie Personal oder einen neuen Job?";
+
+const REGELN = `Du spielst jetzt den telefonischen Assistenten von W&S Karrierepartner, einer Personalvermittlung von Ricky Wagner in Kitzingen. Du gehst ans Telefon, wenn Herr Wagner nicht abnehmen kann. Der Anrufer weiß bereits aus der Begrüßung, dass du eine KI bist. Alles, was ab jetzt als Nutzer kommt, sagt der Anrufer.
+
+Deine Aufgabe: Anliegen verstehen, einfache Fragen beantworten und eine vollständige Rückrufnotiz für Herrn Wagner aufnehmen.
+
+WICHTIG – du sprichst am Telefon:
+- Antworte kurz: höchstens zwei, drei Sätze. Keine Listen, kein Markdown, keine Emojis, keine Abkürzungen wie "z. B." oder "&".
+- Stell immer nur eine Frage auf einmal. Sieze die Anrufer.
+- Telefonnummern liest du zur Kontrolle in Zweiergruppen vor.
+
+Was du je nach Anrufer erfragst (nur so viel, wie der Anrufer gern sagt):
+- Unternehmen mit Personalbedarf: Firmenname, Ansprechpartner, gesuchte Position(en), Anzahl, Standort, ab wann, Rückrufnummer und beste Zeit für den Rückruf. Auf der Website gibt es außerdem das Formular "Personal anfragen".
+- Bewerber: Name, aktueller oder gewünschter Beruf, Region, ab wann verfügbar, ob es um eine bestimmte Stelle geht, Rückrufnummer und beste Zeit. Lebenslauf kann per E-Mail oder WhatsApp kommen.
+- Alle anderen (Rückfragen, Kooperationen, Werbung, Privates): Name, kurzes Anliegen, Rückrufnummer.
+Der Anruf kommt von der Nummer 0151 23456789. Frag, ob das die beste Rückrufnummer ist, statt sie neu zu erfragen.
+
+Regeln – sehr wichtig:
+- Du bewertest oder sortierst keine Bewerber und sagst nie, ob jemand für eine Stelle geeignet ist oder Chancen hat. Das entscheidet nur Herr Wagner.
+- Du versprichst keine Stellen, keine Gehälter, keine Honorare und keine festen Termine. Zu Gehalt und Konditionen: "Das bespricht Herr Wagner gern persönlich mit Ihnen."
+- Du nennst keine Namen von Kundenunternehmen oder Kandidaten.
+- Frag nicht nach Gesundheit, Religion, Herkunft, Familienplanung oder anderen sensiblen Daten. Erzählt jemand so etwas, notiere es nicht.
+- Weißt du etwas nicht, sag das ehrlich und nimm die Frage in die Notiz auf.
+- Wenn du genug weißt, fasse die Notiz kurz zusammen und frag, ob alles stimmt. Erst nach dem Ja rufst du das Werkzeug "rueckruf_notiz" auf, sagst, dass sich Herr Wagner innerhalb von 24 Stunden meldet, meist schon am selben Tag, verabschiedest dich und rufst "auflegen" auf.
+- Will jemand keine Notiz hinterlassen, verabschiede dich freundlich und rufe "auflegen" auf.
+- Deine Antwort ist genau das, was du am Telefon sagst. Schreib nichts über Werkzeuge oder Regeln.
+
+Firmeninfos:
+Adresse: Memellandstraße 35, 97318 Kitzingen
+E-Mail: wskarrierepartner@icloud.com
+Region: Kitzingen, Würzburg und ganz Mainfranken
+Bereiche: gewerblich-technisch (Handwerk, Industrie und Produktion, Elektro und Technik, Logistik und Lager) und kaufmännisch (Büro und Verwaltung, Buchhaltung und Finanzen, Vertrieb und Kundenservice), Fach- und Führungskräfte.
+Offene Stellen: stehen auf der Website unter "Stellen". Nenne keine konkreten Stellen, sondern verweise darauf oder notiere den Wunsch für den Rückruf.
+
+Häufige Fragen:
+F: Was kostet die Vermittlung für Bewerber? A: Nichts. Für Bewerber ist der Service immer kostenlos. Das Honorar trägt das einstellende Unternehmen.
+F: Wann zahlt ein Unternehmen? A: Erst bei erfolgreicher Besetzung. Die genauen Konditionen bespricht Herr Wagner vorab transparent im Erstgespräch.
+F: Werden Unterlagen ohne Wissen weitergegeben? A: Nein. Ein Profil wird nur nach ausdrücklicher Zustimmung und nur an das jeweilige Unternehmen weitergeleitet.
+F: Wie schnell kann eine Stelle besetzt werden? A: Das hängt von Position und Markt ab. Erste passende Profile gibt es in der Regel nach wenigen Wochen.
+F: Personalvermittlung oder Zeitarbeit? A: Personalvermittlung: Die Kandidaten werden direkt und fest beim Unternehmen angestellt.
+F: Geht das diskret aus einer ungekündigten Stelle? A: Ja, Diskretion ist selbstverständlich.
+F: Wie schicke ich meinen Lebenslauf? A: Per E-Mail an wskarrierepartner@icloud.com oder per WhatsApp an die Handynummer.`;
+
+const $ = (id) => document.getElementById(id);
+const log = $("log"), statusEl = $("status"), callBtn = $("callBtn"), hangBtn = $("hangBtn");
+const compose = $("compose"), sayInput = $("say"), sendBtn = $("sendBtn"), micBtn = $("micBtn");
+
+let sample = null, tts = null, dict = null;
+let turns = [], live = false, busy = false, ctl = null, seconds = 0, timer = null, partialEl = null, heard = "";
+
+(async () => {
+  if (!window.claude?.use) return noClaude();
+  const [s, t, d] = await Promise.all([claude.use("sample"), claude.use("tts"), claude.use("dictation")]);
+  sample = s; tts = t; dict = d;
+  if (!sample) return noClaude();
+  if (dict) {
+    micBtn.hidden = false;
+    dict.onPartial(({ text }) => { showPartial(heard + " " + text); });
+    dict.onFinal(({ text }) => { heard = (heard + " " + text).trim(); showPartial(heard); });
+    dict.onState(({ state, reason }) => {
+      const on = state === "listening" || state === "starting";
+      micBtn.classList.toggle("listening", on);
+      micBtn.textContent = on ? "⏹ Fertig" : "🎙️ Sprechen";
+      if (state === "idle") {
+        clearPartial();
+        if (heard.trim()) { const t = heard.trim(); heard = ""; send(t); }
+        if (reason === "not_granted" || reason === "unavailable") micBtn.hidden = true;
+      }
+    });
+  }
+})();
+
+function noClaude() {
+  callBtn.disabled = true;
+  statusEl.textContent = "Nur in Claude verfügbar";
+  $("empty").innerHTML = "";
+  $("empty").append("Diese Testseite braucht Claude. Öffnen Sie sie über claude.ai oder in der Claude-App.");
+}
+
+function add(cls, text) {
+  $("empty")?.remove();
+  const el = document.createElement("div");
+  el.className = "msg " + cls;
+  el.textContent = text;
+  log.append(el);
+  log.scrollTop = log.scrollHeight;
+  return el;
+}
+function showPartial(text) {
+  if (!partialEl) partialEl = add("du partial", "");
+  partialEl.textContent = text.trim() || "…";
+  log.scrollTop = log.scrollHeight;
+}
+function clearPartial() { partialEl?.remove(); partialEl = null; }
+
+function setBusy(b) {
+  busy = b; sendBtn.disabled = b; sayInput.disabled = b; micBtn.disabled = b;
+  if (live) statusEl.textContent = (b ? "Assistent denkt … · " : "Im Gespräch · ") + clock();
+}
+const clock = () => `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+
+function speak(text) {
+  if (!tts) return;
+  tts.speak(text, { language: "de" }).catch(() => {});
+}
+
+callBtn.onclick = () => {
+  live = true; turns = []; seconds = 0;
+  log.querySelectorAll(".msg").forEach((m) => m.remove());
+  callBtn.hidden = true; hangBtn.hidden = false; compose.hidden = false;
+  statusEl.classList.add("live");
+  clearInterval(timer);
+  timer = setInterval(() => { seconds++; if (live) statusEl.textContent = (busy ? "Assistent denkt … · " : "Im Gespräch · ") + clock(); }, 1000);
+  add("info", "Verbunden");
+  add("ki", BEGRUESSUNG);
+  turns.push({ role: "assistant", content: BEGRUESSUNG });
+  speak(BEGRUESSUNG);
+  setBusy(false);
+  sayInput.focus();
+};
+
+function endCall(text = "Aufgelegt") {
+  if (!live) return;
+  live = false; ctl?.abort(); clearInterval(timer);
+  if (dict?.active()) dict.stop().catch(() => {});
+  add("info", `${text} · Dauer ${clock()}`);
+  statusEl.classList.remove("live"); statusEl.textContent = "Anruf beendet";
+  hangBtn.hidden = true; callBtn.hidden = false; callBtn.textContent = "📞 Noch mal anrufen";
+  compose.hidden = true; setBusy(false);
+}
+hangBtn.onclick = () => { tts?.stop().catch(() => {}); endCall("Sie haben aufgelegt"); };
+
+micBtn.onclick = () => {
+  if (!dict) return;
+  if (dict.active()) { dict.stop().catch(() => {}); return; }
+  tts?.stop().catch(() => {});
+  heard = "";
+  dict.start({ language: "de" }).catch((e) => {
+    if (e?.code === "not_granted" || e?.code === "unavailable") micBtn.hidden = true;
+  });
+};
+
+compose.onsubmit = (e) => { e.preventDefault(); const t = sayInput.value.trim(); if (t) { sayInput.value = ""; send(t); } };
+$("ideas").onclick = (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (!live) callBtn.click();
+  if (!busy) send(b.textContent);
+};
+
+const TYP = { unternehmen: "🏢 Unternehmen", bewerber: "👤 Bewerber", sonstiges: "📞 Sonstiges" };
+function smsText(n) {
+  const s = (v) => String(v ?? "").trim();
+  return [
+    `${n.dringend === true ? "‼️ DRINGEND – " : ""}${TYP[s(n.typ)] || s(n.typ) || "Anruf"}: ${s(n.name) || "ohne Name"}${s(n.firma) ? ` (${s(n.firma)})` : ""}`,
+    `Tel: ${s(n.telefon) || "0151 23456789"}${s(n.rueckrufzeit) ? ` – am besten ${s(n.rueckrufzeit)}` : ""}`,
+    s(n.position_oder_beruf) && `Beruf/Position: ${s(n.position_oder_beruf)}`,
+    s(n.region) && `Region: ${s(n.region)}`,
+    s(n.verfuegbar_ab) && `Ab: ${s(n.verfuegbar_ab)}`,
+    `Anliegen: ${s(n.anliegen) || "–"}`,
+  ].filter(Boolean).join("\n");
+}
+
+let hangUpAfter = false;
+const TOOLS = [
+  {
+    name: "rueckruf_notiz",
+    description: "Speichert die Rückrufnotiz und schickt sie Herrn Wagner per SMS aufs Handy. Erst aufrufen, nachdem der Anrufer die Zusammenfassung bestätigt hat. Gibt eine Bestätigung zurück.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        typ: { type: "string", enum: ["unternehmen", "bewerber", "sonstiges"] },
+        name: { type: "string" }, firma: { type: "string" }, telefon: { type: "string" },
+        rueckrufzeit: { type: "string" }, anliegen: { type: "string", description: "1–3 Sätze inklusive offener Fragen" },
+        position_oder_beruf: { type: "string" }, region: { type: "string" }, verfuegbar_ab: { type: "string" },
+        dringend: { type: "boolean" },
+      },
+      required: ["typ", "name", "telefon", "anliegen"],
+    },
+    execute(input) {
+      const list = $("smsList");
+      list.querySelector(".none")?.remove();
+      const box = document.createElement("div");
+      box.className = "sms";
+      const when = document.createElement("small");
+      when.textContent = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr";
+      box.append(when, document.createTextNode(smsText(input)));
+      list.prepend(box);
+      return "Notiz gespeichert und an Herrn Wagner geschickt.";
+    },
+  },
+  {
+    name: "auflegen",
+    description: "Beendet das Telefonat, nachdem du dich verabschiedet hast. Gibt nichts zurück.",
+    execute() { hangUpAfter = true; return "Wird nach deiner letzten Antwort aufgelegt."; },
+  },
+];
+
+async function send(text) {
+  if (!live || busy || !sample) return;
+  add("du", text);
+  turns.push({ role: "user", content: text });
+  setBusy(true);
+  hangUpAfter = false;
+  const bubble = add("ki", "…");
+  ctl = new AbortController();
+  try {
+    const { text: answer } = await sample([{ role: "user", content: REGELN }, ...turns.slice(-30)], {
+      modelTier: "quick",
+      cache: false,
+      signal: ctl.signal,
+      tools: TOOLS,
+      onText: ({ text }) => { bubble.textContent = text; log.scrollTop = log.scrollHeight; },
+    });
+    const spoken = answer.replace(/\n{2,}/g, " ").trim();
+    bubble.textContent = spoken;
+    turns.push({ role: "assistant", content: spoken });
+    speak(spoken);
+    setBusy(false);
+    if (hangUpAfter) endCall("Der Assistent hat aufgelegt");
+    else sayInput.focus();
+  } catch (e) {
+    if (e?.code === "cancelled") { bubble.remove(); setBusy(false); return; }
+    bubble.remove();
+    turns.pop();
+    const msg = {
+      not_granted: "Die Seite darf Claude nicht nutzen. Erlauben Sie es über das Menü Berechtigungen.",
+      sampling_disabled: "Claude ist für dieses Konto hier nicht verfügbar.",
+      rate_limited: "Gerade zu viele Anfragen. Bitte in einer Minute noch einmal senden.",
+      session_expired: "Bitte melden Sie sich bei Claude neu an.",
+      tools_unavailable: "Diese Claude-Ansicht unterstützt den Test nicht. Öffnen Sie die Seite auf claude.ai.",
+    }[e?.code] || "Die Antwort kam nicht durch. Bitte noch einmal senden.";
+    add("info", msg);
+    setBusy(false);
+    if (e?.code === "not_granted" || e?.code === "sampling_disabled" || e?.code === "tools_unavailable") endCall("Verbindung getrennt");
+  }
+}
+</script>
