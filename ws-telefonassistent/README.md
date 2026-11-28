@@ -54,19 +54,41 @@ npm run chat
 
 Danach spielst du einen Anrufer, z. B. *„Hallo, wir suchen zwei Elektroniker für unseren Betrieb in Kitzingen.“*
 
-## 2. Echte Telefonnummer einrichten
+## 2. Echte Telefonnummer einrichten (ca. 30 Minuten)
 
-1. **Twilio-Konto** anlegen (am besten auf W&S Karrierepartner) und eine deutsche Nummer kaufen.
-   Dafür braucht Twilio einen Adress- bzw. Gewerbenachweis.
-2. In `.env` die Twilio-Zugangsdaten, die Twilio-Nummer und Rickys Handynummer (`RICKY_HANDY`) eintragen.
-3. Server starten (`npm start`) und öffentlich erreichbar machen. Zum Testen geht `ngrok http 3000`,
-   dauerhaft z. B. ein kleiner Server für etwa 5 € im Monat.
-4. In Twilio bei der Nummer unter **A call comes in** die Adresse `https://<server>/voice` (HTTP POST) eintragen.
-   Unter **Call status changes** optional `https://<server>/status`.
-5. **Rufumleitung auf Rickys Handy** einrichten, und zwar „bei Nichtannahme“ und „bei besetzt“ auf die Twilio-Nummer.
-   Bei den meisten Anbietern geht das mit `**61*<Twilio-Nummer>#` (bei Nichtannahme) und
-   `**67*<Twilio-Nummer>#` (bei besetzt) und anschließend der Anruftaste.
-   Ricky behält seine bekannte Nummer, und die KI geht nur ran, wenn er selbst nicht abnimmt.
+Der Server verbindet die Twilio-Nummer beim Start selbst mit sich. Du musst nur drei Konten anlegen
+und fünf Werte einfügen.
+
+**A. Anthropic (die KI)**
+1. Auf console.anthropic.com registrieren, unter *Billing* 5–10 € Guthaben aufladen.
+2. Unter *API Keys* einen Schlüssel erstellen und kopieren (beginnt mit `sk-ant-`). → **ANTHROPIC_API_KEY**
+
+**B. Twilio (Telefonnummer)**
+1. Auf twilio.com registrieren und die eigene Handynummer bestätigen.
+2. Unter *Phone Numbers → Buy a number* eine Nummer mit „Voice“ kaufen.
+   Für eine deutsche Nummer verlangt Twilio einen Adress- bzw. Gewerbenachweis.
+   Im Testkonto kann die Nummer nur von bestätigten Nummern aus angerufen werden.
+3. Auf der Startseite der Twilio-Konsole stehen **Account SID** und **Auth Token**. → **TWILIO_ACCOUNT_SID**, **TWILIO_AUTH_TOKEN**
+4. Die gekaufte Nummer im Format `+49…` → **TWILIO_NUMMER**
+5. Rickys Handynummer im Format `+49…` (dorthin gehen die SMS) → **RICKY_HANDY**
+
+**C. Render (der Server)**
+1. Auf render.com mit dem GitHub-Konto anmelden.
+2. *New → Blueprint* wählen, dieses Repository und den Branch mit dem Telefonassistenten auswählen.
+   Render liest `render.yaml` und legt den Dienst „ws-telefonassistent“ an (Tarif Starter, ca. 7 $ im Monat).
+3. Die fünf Werte aus A und B eintragen und auf *Apply* klicken.
+4. Nach dem Start die Adresse des Dienstes öffnen (`https://ws-telefonassistent-….onrender.com`).
+   Dort steht, ob alles eingerichtet ist, und in der letzten Zeile „Telefonnummer verbunden: ✅“.
+5. Die Twilio-Nummer anrufen. 🎉
+
+**D. Rickys Handy umleiten.** Damit die KI nur rangeht, wenn Ricky nicht abnimmt:
+`**61*<Twilio-Nummer>#` (bei Nichtannahme) und `**67*<Twilio-Nummer>#` (bei besetzt) wählen und die Anruftaste drücken.
+Bei den meisten Anbietern geht das so; sonst steht es in den Einstellungen des Mobilfunkanbieters.
+
+**Sicherheit:** Der Server nimmt nur Anfragen an, die nachweislich von Twilio kommen (Signaturprüfung).
+Die Schlüssel stehen nur bei Render, nie im Code.
+
+Lokal ohne Render geht es auch: `npm start` und `ngrok http 3000`, dann in `.env` `PUBLIC_URL=https://<ngrok-adresse>` setzen.
 
 ## Kosten (grob)
 

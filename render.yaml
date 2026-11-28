@@ -1,0 +1,24 @@
+# Bauplan für Render (render.com): startet den KI-Telefonassistenten von W&S Karrierepartner.
+# In Render: New → Blueprint → dieses GitHub-Repository wählen → die Werte unten eintragen.
+services:
+  - type: web
+    name: ws-telefonassistent
+    runtime: node
+    rootDir: ws-telefonassistent
+    # "starter" (ca. 7 $/Monat) schläft nie ein. Der kostenlose Tarif schläft nach 15 Minuten ein,
+    # dann bricht Twilio den ersten Anruf ab, bevor der Server wach ist.
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci
+    startCommand: node server.js
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_NUMMER
+        sync: false
+      - key: RICKY_HANDY
+        sync: false
