@@ -88,8 +88,8 @@ aside { display: flex; flex-direction: column; gap: 16px; }
     <section class="panel" aria-label="Telefonat">
       <div class="callbar">
         <div class="avatar" aria-hidden="true">W&amp;S</div>
-        <div class="who"><b>W&amp;S Karrierepartner</b><span class="status" id="status">Bereit</span></div>
-        <button class="btn call" id="callBtn" type="button">📞 Anrufen</button>
+        <div class="who"><b>W&amp;S Karrierepartner</b><span class="status" id="status">Verbinde …</span></div>
+        <button class="btn call" id="callBtn" type="button" disabled>📞 Anrufen</button>
         <button class="btn hang" id="hangBtn" type="button" hidden>Auflegen</button>
       </div>
       <div class="log" id="log" aria-live="polite">
@@ -97,6 +97,7 @@ aside { display: flex; flex-direction: column; gap: 16px; }
           <span>Tippen Sie auf <b>Anrufen</b>. Sie können sprechen (Mikrofon) oder schreiben. Ton an, dann hören Sie die Antworten auch.</span>
         </div>
       </div>
+      <p class="msg info" id="tonHinweis" hidden style="margin:0 auto 8px">Auf diesem Gerät gibt es keine Sprachausgabe. Die Antworten erscheinen als Text.</p>
       <form class="compose" id="compose" hidden>
         <button class="btn mic" id="micBtn" type="button" hidden>🎙️ Sprechen</button>
         <input id="say" autocomplete="off" placeholder="Was sagen Sie?" aria-label="Was Sie sagen">
@@ -149,9 +150,13 @@ Regeln – sehr wichtig:
 - Du nennst keine Namen von Kundenunternehmen oder Kandidaten.
 - Frag nicht nach Gesundheit, Religion, Herkunft, Familienplanung oder anderen sensiblen Daten. Erzählt jemand so etwas, notiere es nicht.
 - Weißt du etwas nicht, sag das ehrlich und nimm die Frage in die Notiz auf.
-- Wenn du genug weißt, fasse die Notiz kurz zusammen und frag, ob alles stimmt. Erst nach dem Ja rufst du das Werkzeug "rueckruf_notiz" auf, sagst, dass sich Herr Wagner innerhalb von 24 Stunden meldet, meist schon am selben Tag, verabschiedest dich und rufst "auflegen" auf.
-- Will jemand keine Notiz hinterlassen, verabschiede dich freundlich und rufe "auflegen" auf.
-- Deine Antwort ist genau das, was du am Telefon sagst. Schreib nichts über Werkzeuge oder Regeln.
+- Wenn du genug weißt, fasse die Notiz kurz zusammen und frag, ob alles stimmt. Erst nach dem Ja gibst du die Notiz im Feld "notiz" mit, sagst, dass sich Herr Wagner innerhalb von 24 Stunden meldet, meist schon am selben Tag, verabschiedest dich und setzt "auflegen" auf true.
+- Will jemand keine Notiz hinterlassen, verabschiede dich freundlich und setze "auflegen" auf true.
+
+ANTWORTFORMAT – antworte immer mit genau einem JSON-Objekt und sonst nichts:
+{"sagen": "was du jetzt am Telefon sagst", "notiz": null, "auflegen": false}
+"notiz" bleibt null, bis der Anrufer die Zusammenfassung bestätigt hat. Dann, genau einmal:
+{"typ": "unternehmen" oder "bewerber" oder "sonstiges", "name": "", "firma": "", "telefon": "", "rueckrufzeit": "", "anliegen": "1 bis 3 Sätze inklusive offener Fragen", "position_oder_beruf": "", "region": "", "verfuegbar_ab": "", "dringend": false}
 
 Firmeninfos:
 Adresse: Memellandstraße 35, 97318 Kitzingen
@@ -181,6 +186,9 @@ let turns = [], live = false, busy = false, ctl = null, seconds = 0, timer = nul
   const [s, t, d] = await Promise.all([claude.use("sample"), claude.use("tts"), claude.use("dictation")]);
   sample = s; tts = t; dict = d;
   if (!sample) return noClaude();
+  callBtn.disabled = false;
+  statusEl.textContent = "Bereit";
+  if (!tts) $("tonHinweis").hidden = false;
   if (dict) {
     micBtn.hidden = false;
     dict.onPartial(({ text }) => { showPartial(heard + " " + text); });
@@ -233,7 +241,7 @@ function speak(text) {
 }
 
 callBtn.onclick = () => {
-  live = true; turns = []; seconds = 0;
+  live = true; turns = []; seconds = 0; notizGesendet = false;
   log.querySelectorAll(".msg").forEach((m) => m.remove());
   callBtn.hidden = true; hangBtn.hidden = false; compose.hidden = false;
   statusEl.classList.add("live");
@@ -249,14 +257,14 @@ callBtn.onclick = () => {
 
 function endCall(text = "Aufgelegt") {
   if (!live) return;
-  live = false; ctl?.abort(); clearInterval(timer);
+  live = false; clearInterval(timer);
   if (dict?.active()) dict.stop().catch(() => {});
   add("info", `${text} · Dauer ${clock()}`);
   statusEl.classList.remove("live"); statusEl.textContent = "Anruf beendet";
   hangBtn.hidden = true; callBtn.hidden = false; callBtn.textContent = "📞 Noch mal anrufen";
   compose.hidden = true; setBusy(false);
 }
-hangBtn.onclick = () => { tts?.stop().catch(() => {}); endCall("Sie haben aufgelegt"); };
+hangBtn.onclick = () => { ctl?.abort(); tts?.stop().catch(() => {}); endCall("Sie haben aufgelegt"); };
 
 micBtn.onclick = () => {
   if (!dict) return;
@@ -288,78 +296,54 @@ function smsText(n) {
   ].filter(Boolean).join("\n");
 }
 
-let hangUpAfter = false;
-const TOOLS = [
-  {
-    name: "rueckruf_notiz",
-    description: "Speichert die Rückrufnotiz und schickt sie Herrn Wagner per SMS aufs Handy. Erst aufrufen, nachdem der Anrufer die Zusammenfassung bestätigt hat. Gibt eine Bestätigung zurück.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        typ: { type: "string", enum: ["unternehmen", "bewerber", "sonstiges"] },
-        name: { type: "string" }, firma: { type: "string" }, telefon: { type: "string" },
-        rueckrufzeit: { type: "string" }, anliegen: { type: "string", description: "1–3 Sätze inklusive offener Fragen" },
-        position_oder_beruf: { type: "string" }, region: { type: "string" }, verfuegbar_ab: { type: "string" },
-        dringend: { type: "boolean" },
-      },
-      required: ["typ", "name", "telefon", "anliegen"],
-    },
-    execute(input) {
-      const list = $("smsList");
-      list.querySelector(".none")?.remove();
-      const box = document.createElement("div");
-      box.className = "sms";
-      const when = document.createElement("small");
-      when.textContent = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr";
-      box.append(when, document.createTextNode(smsText(input)));
-      list.prepend(box);
-      return "Notiz gespeichert und an Herrn Wagner geschickt.";
-    },
-  },
-  {
-    name: "auflegen",
-    description: "Beendet das Telefonat, nachdem du dich verabschiedet hast. Gibt nichts zurück.",
-    execute() { hangUpAfter = true; return "Wird nach deiner letzten Antwort aufgelegt."; },
-  },
-];
+let notizGesendet = false;
+function smsZeigen(input) {
+  const list = $("smsList");
+  list.querySelector(".none")?.remove();
+  const box = document.createElement("div");
+  box.className = "sms";
+  const when = document.createElement("small");
+  when.textContent = new Date().toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" }) + " Uhr";
+  box.append(when, document.createTextNode(smsText(input)));
+  list.prepend(box);
+}
 
 async function send(text) {
-  if (!live || busy || !sample) return;
+  if (!live || busy) return;
+  if (!sample) { add("info", "Die Seite verbindet sich noch mit Claude. Bitte gleich noch einmal senden."); return; }
   add("du", text);
   turns.push({ role: "user", content: text });
   setBusy(true);
-  hangUpAfter = false;
   const bubble = add("ki", "…");
   ctl = new AbortController();
   try {
-    const { text: answer } = await sample([{ role: "user", content: REGELN }, ...turns.slice(-30)], {
+    const r = await sample.json([{ role: "user", content: REGELN }, ...turns.slice(-30)], {
       modelTier: "quick",
       cache: false,
       signal: ctl.signal,
-      tools: TOOLS,
-      onText: ({ text }) => { bubble.textContent = text; log.scrollTop = log.scrollHeight; },
     });
-    const spoken = answer.replace(/\n{2,}/g, " ").trim();
+    const spoken = String(r?.sagen ?? "").trim() || "Entschuldigung, können Sie das bitte wiederholen?";
     bubble.textContent = spoken;
+    log.scrollTop = log.scrollHeight;
     turns.push({ role: "assistant", content: spoken });
+    if (r?.notiz && typeof r.notiz === "object" && !notizGesendet) { notizGesendet = true; smsZeigen(r.notiz); }
     speak(spoken);
     setBusy(false);
-    if (hangUpAfter) endCall("Der Assistent hat aufgelegt");
+    if (r?.auflegen === true) endCall("Der Assistent hat aufgelegt");
     else sayInput.focus();
   } catch (e) {
-    if (e?.code === "cancelled") { bubble.remove(); setBusy(false); return; }
     bubble.remove();
     turns.pop();
+    if (e?.code === "cancelled") { setBusy(false); return; }
     const msg = {
       not_granted: "Die Seite darf Claude nicht nutzen. Erlauben Sie es über das Menü Berechtigungen.",
       sampling_disabled: "Claude ist für dieses Konto hier nicht verfügbar.",
       rate_limited: "Gerade zu viele Anfragen. Bitte in einer Minute noch einmal senden.",
       session_expired: "Bitte melden Sie sich bei Claude neu an.",
-      tools_unavailable: "Diese Claude-Ansicht unterstützt den Test nicht. Öffnen Sie die Seite auf claude.ai.",
     }[e?.code] || "Die Antwort kam nicht durch. Bitte noch einmal senden.";
-    add("info", msg);
+    add("info", msg + (e?.code ? ` (${e.code})` : ""));
     setBusy(false);
-    if (e?.code === "not_granted" || e?.code === "sampling_disabled" || e?.code === "tools_unavailable") endCall("Verbindung getrennt");
+    if (e?.code === "not_granted" || e?.code === "sampling_disabled") endCall("Verbindung getrennt");
   }
 }
 </script>
