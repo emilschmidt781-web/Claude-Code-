@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rohkost-Baron Tycoon</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: verspielt-vornehm, ein Feinkostladen für Adelige, augenzwinkernd
+   IDEA: ein Hoflieferanten-Salon mit Theke, Kronleuchter und Ahnenporträt
+   PICTURE: die Ladenszene selbst – Gäste mit Zylinder stehen Schlange an der Theke
+   COLOUR and TYPE: Weinrot-Samt, Gold als Akzent, Rosé als Stütze; Cinzel + Alegreya Sans
+   LAYOUT: Kopfleiste, große Szene, Aktionsleiste, darunter Lager, Hofstaat, Ausbau, Chronik */
+:root{color-scheme:dark;--bg:#22070f;--panel:#340d1a;--panel2:#431326;--line:#5e2338;--ink:#f6ead6;--mute:#cdb59c;--gold:#e2b857;--rose:#e0718d;--ok:#8fd19e;--bad:#ff8a8a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Cinzel,Georgia,serif;font-weight:700;margin:0;line-height:1.1}
+button{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);background:var(--panel2);border-radius:10px;min-height:44px;padding:6px 14px}
+button:hover:not(:disabled){border-color:var(--gold)}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.gold{background:linear-gradient(#f1cf72,#c8962f);color:#2a0a12;border-color:#f6dc92;font-weight:700}
+header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;justify-content:space-between;padding:14px max(3vw,14px);background:#1a050b;border-bottom:2px solid var(--gold)}
+header h1{font-size:clamp(22px,3vw,32px);color:var(--gold)}
+header h1 small{display:block;font:500 14px "Alegreya Sans",sans-serif;color:var(--mute);letter-spacing:0}
+.stats{display:flex;flex-wrap:wrap;gap:8px 18px}
+.stat{display:flex;flex-direction:column}.stat b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}.stat span{font-size:13px;color:var(--mute)}
+.rankbar{height:6px;width:140px;background:#000a;border-radius:3px;overflow:hidden;margin-top:3px}.rankbar i{display:block;height:100%;background:var(--gold);width:0}
+main{max-width:1240px;margin:0 auto;padding:16px max(3vw,12px) 40px}
+.scene{position:relative;border:3px solid var(--gold);border-radius:14px;overflow:hidden;background:#120307;box-shadow:0 12px 40px #0008}
+.scene svg{display:block;width:100%;height:auto;user-select:none}
+#crowd g.cust{cursor:pointer}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.bar .front{flex:1 1 260px;color:var(--mute)}.bar .front b{color:var(--ink)}
+#serve{font-size:18px;padding:8px 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h2{font-size:20px;color:var(--gold);margin-bottom:10px}
+.wide{grid-column:1/-1}
+.prod{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.prod:first-of-type{border-top:0}
+.prod svg{width:44px;height:44px}
+.prod .nm b{display:block}.prod .nm span{font-size:14px;color:var(--mute)}
+.prod .ctl{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.price{display:flex;align-items:center;gap:4px}.price button{min-width:44px;padding:4px}
+.price output{min-width:74px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:13px;padding:2px 8px;border-radius:20px;background:#0005;white-space:nowrap}
+.stockbar{height:6px;background:#0006;border-radius:3px;overflow:hidden;margin-top:4px}.stockbar i{display:block;height:100%;background:var(--rose)}
+.row{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row .txt{flex:1}.row .txt b{display:block}.row .txt span{font-size:14px;color:var(--mute)}
+.portrait{width:52px;height:52px;flex:none;border-radius:50%;border:2px solid var(--gold);background:var(--panel2)}
+#log{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto;font-size:15px}
+#log li{padding:5px 0;border-top:1px solid var(--line)}#log li:first-child{border-top:0}
+#log .t{color:var(--mute);font-variant-numeric:tabular-nums;margin-right:6px}
+.event{background:linear-gradient(90deg,#5a1a2e,#3a0f1d);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin-top:14px}
+.event[hidden]{display:none}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
+.modal[hidden]{display:none}
+.dlg{background:var(--panel);border:2px solid var(--gold);border-radius:16px;padding:24px;max-width:520px;width:100%;max-height:90vh;overflow:auto}
+.dlg h2{font-size:clamp(24px,4vw,32px);color:var(--gold);margin-bottom:10px}
+.dlg table{width:100%;border-collapse:collapse;margin:10px 0}.dlg td{padding:5px 0;border-bottom:1px solid var(--line)}.dlg td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.dlg .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--gold);color:#2a0a12;font-weight:700;padding:10px 18px;border-radius:30px;box-shadow:0 8px 30px #000a;z-index:10;opacity:0;transition:opacity .3s;pointer-events:none;text-align:center;max-width:90vw}
+.toast.on{opacity:1}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+@media(max-width:600px){.stat b{font-size:17px}#serve{width:100%}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rohkost-Baron<small>Hoflieferant für rohes Fleisch, Rohmilch &amp; Krügerhonig</small></h1>
+  <div class="stats">
+    <div class="stat"><b id="sMoney">0 T</b><span>Taler</span></div>
+    <div class="stat"><b id="sRep">50</b><span>Ruf bei Hofe</span></div>
+    <div class="stat"><b id="sRank">Bürger</b><span id="sRankNext">Rang</span><div class="rankbar"><i id="sRankBar"></i></div></div>
+    <div class="stat"><b id="sDay">Tag 1 · 08:00</b><span id="sDayRest">Ladenzeit</span></div>
+  </div>
+</header>
+
+<main>
+<div class="scene">
+<svg id="svg" viewBox="0 0 1000 430" role="img" aria-label="Der Laden: Gäste stehen an der Theke Schlange">
+<defs>
+  <pattern id="paper" width="60" height="60" patternUnits="userSpaceOnUse"><rect width="60" height="60" fill="#6b1a2e"/><rect width="30" height="60" fill="#741f34"/><path d="M45 18c4 6 4 12 0 18-4-6-4-12 0-18z" fill="#8a2c43"/><path d="M15 40c3 4 3 8 0 12-3-4-3-8 0-12z" fill="#82283e"/></pattern>
+  <pattern id="floor" width="80" height="40" patternUnits="userSpaceOnUse"><rect width="80" height="40" fill="#e9dcc4"/><rect width="40" height="20" fill="#2b1a14"/><rect x="40" y="20" width="40" height="20" fill="#2b1a14"/></pattern>
+  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a4523"/><stop offset="1" stop-color="#3e1f0e"/></linearGradient>
+  <linearGradient id="glow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe6a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe6a8" stop-opacity="0"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fb2d9"/><stop offset="1" stop-color="#e8c48c"/></linearGradient>
+  <symbol id="i-fleisch" viewBox="0 0 40 40"><path d="M6 20c0-9 9-14 18-12s12 9 9 16-12 10-19 7S6 26 6 20z" fill="#f4e2d6"/><path d="M9 20c0-7 8-11 15-9s9 7 7 12-10 8-16 5-6-4-6-8z" fill="#c4283c"/><path d="M14 18c4-2 8 1 12 0M13 24c5 1 8-1 13 1" stroke="#f3b0b6" stroke-width="1.6" fill="none"/><circle cx="27" cy="17" r="3.2" fill="#f4e2d6"/></symbol>
+  <symbol id="i-milch" viewBox="0 0 40 40"><path d="M15 4h10v6l4 6v19a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2V16l4-6z" fill="#fbf8f1" stroke="#c9c0b0"/><rect x="14" y="2" width="12" height="5" rx="1.5" fill="#4f7cc4"/><rect x="11" y="21" width="18" height="9" fill="#4f7cc4" opacity=".85"/><text x="20" y="28.5" font-size="7" text-anchor="middle" fill="#fff" font-family="sans-serif" font-weight="700">ROH</text></symbol>
+  <symbol id="i-honig" viewBox="0 0 40 40"><rect x="9" y="5" width="22" height="6" rx="2" fill="#8a4b1c"/><path d="M8 12h24v20a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5z" fill="#e8a11a"/><path d="M11 15h4v18h-1a3 3 0 0 1-3-3z" fill="#ffd36b" opacity=".7"/><rect x="13" y="19" width="14" height="10" rx="2" fill="#fff6dc"/><text x="20" y="27" font-size="8" text-anchor="middle" fill="#8a4b1c" font-family="serif" font-weight="700">K</text></symbol>
+  <symbol id="i-butter" viewBox="0 0 40 40"><path d="M5 26l9-9h21l-9 9z" fill="#fff1a6"/><path d="M5 26h21v7H5z" fill="#f2d24f"/><path d="M26 26l9-9v7l-9 9z" fill="#d8b630"/><rect x="3" y="33" width="34" height="3" rx="1.5" fill="#cfc6b6"/></symbol>
+  <symbol id="i-tatar" viewBox="0 0 40 40"><ellipse cx="20" cy="31" rx="17" ry="5" fill="#eee7dc"/><path d="M8 30c0-10 6-16 12-16s12 6 12 16z" fill="#b51f35"/><path d="M12 26c3-2 5 0 8-2m-6 5c3-1 6 0 9-2" stroke="#e46a7b" stroke-width="1.5" fill="none"/><circle cx="20" cy="15" r="5" fill="#ffb21f" stroke="#fff3d9" stroke-width="2"/></symbol>
+  <symbol id="i-wabe" viewBox="0 0 40 40"><g fill="#f2b51f" stroke="#a5640d" stroke-width="1.5"><path d="M13 6l6 3.5v7L13 20l-6-3.5v-7z"/><path d="M26 6l6 3.5v7L26 20l-6-3.5v-7z"/><path d="M19.5 17.5l6 3.5v7l-6 3.5-6-3.5v-7z"/></g><path d="M18 30c1 3 1 5 0 7" stroke="#e8a11a" stroke-width="3" stroke-linecap="round"/></symbol>
+</defs>
+<!-- Wand -->
+<rect width="1000" height="430" fill="url(#paper)"/>
+<rect y="0" width="1000" height="22" fill="#2a0a12"/><rect y="22" width="1000" height="6" fill="#c9a04a"/>
+<rect y="250" width="1000" height="70" fill="#4a1220"/><rect y="250" width="1000" height="5" fill="#c9a04a"/>
+<g fill="#5a1828" stroke="#7a2a3c" stroke-width="2"><rect x="20" y="265" width="90" height="42" rx="4"/><rect x="130" y="265" width="90" height="42" rx="4"/><rect x="240" y="265" width="90" height="42" rx="4"/><rect x="350" y="265" width="90" height="42" rx="4"/><rect x="460" y="265" width="90" height="42" rx="4"/></g>
+<rect y="320" width="1000" height="110" fill="url(#floor)"/>
+<rect y="320" width="1000" height="110" fill="#000" opacity=".25"/>
+<!-- Tür / Fenster -->
+<rect x="18" y="70" width="104" height="250" fill="#3a1e10"/><rect x="26" y="78" width="88" height="160" fill="url(#sky)"/>
+<path d="M70 78v160M26 158h88" stroke="#3a1e10" stroke-width="5"/>
+<circle cx="102" cy="280" r="5" fill="#e2b857"/>
+<!-- Ahnenporträt -->
+<g transform="translate(300 60)"><rect width="120" height="150" rx="6" fill="#c9a04a"/><rect x="10" y="10" width="100" height="130" fill="#1e2d26"/>
+<path d="M30 140c0-30 12-44 30-44s30 14 30 44z" fill="#5b1426"/><circle cx="60" cy="72" r="18" fill="#e8c4a8"/><rect x="44" y="30" width="32" height="26" fill="#111"/><rect x="38" y="54" width="44" height="5" fill="#111"/><circle cx="66" cy="72" r="5" fill="none" stroke="#e2b857" stroke-width="2"/><path d="M48 82q12 8 24 0" stroke="#5b2a1a" stroke-width="3" fill="none"/>
+<text x="60" y="166" font-family="Cinzel,serif" font-size="13" fill="#e2b857" text-anchor="middle">Urahn Rohbert I.</text></g>
+<!-- Kronleuchter -->
+<g transform="translate(520 22)"><line y2="40" stroke="#c9a04a" stroke-width="3"/><path d="M-70 60q70 40 140 0" stroke="#e2b857" stroke-width="5" fill="none"/><path d="M-40 52q40 26 80 0" stroke="#e2b857" stroke-width="4" fill="none"/>
+<g fill="#fff3c4"><rect x="-73" y="40" width="6" height="18"/><rect x="-43" y="34" width="6" height="18"/><rect x="-3" y="40" width="6" height="18"/><rect x="37" y="34" width="6" height="18"/><rect x="67" y="40" width="6" height="18"/></g>
+<g fill="#ffcf4a"><circle cx="-70" cy="36" r="5"/><circle cx="-40" cy="30" r="5"/><circle cx="0" cy="36" r="5"/><circle cx="40" cy="30" r="5"/><circle cx="70" cy="36" r="5"/></g>
+<path d="M-140 70h280l60 230h-400z" fill="url(#glow)"/></g>
+<!-- Regale -->
+<g id="shelves"></g>
+<!-- Hofstaat -->
+<g id="staffG"></g>
+<!-- Ladeninhaber -->
+<g transform="translate(880 392)">
+  <path d="M-30-60h60l-6-70h-48z" fill="#1d2a52"/><path d="M-10-130h20l-10 30z" fill="#fff"/><path d="M-6-118l6 8 6-8-6-4z" fill="#c4283c"/>
+  <circle cy="-148" r="20" fill="#eac4a4"/><circle cx="7" cy="-150" r="6" fill="none" stroke="#e2b857" stroke-width="2"/><path d="M13-150q8 14 0 26" stroke="#e2b857" stroke-width="1.2" fill="none"/>
+  <path d="M-10-138q10 6 20 0" stroke="#5b2a1a" stroke-width="3" fill="none"/>
+  <rect x="-18" y="-205" width="36" height="40" fill="#111"/><rect x="-18" y="-176" width="36" height="6" fill="#c4283c"/><rect x="-27" y="-168" width="54" height="6" fill="#111"/>
+</g>
+<!-- Theke -->
+<g><rect x="640" y="290" width="380" height="140" fill="url(#wood)"/><rect x="630" y="280" width="390" height="16" rx="4" fill="#c9a04a"/>
+<g stroke="#c9a04a" stroke-width="2" fill="none"><rect x="660" y="312" width="90" height="90" rx="6"/><rect x="770" y="312" width="90" height="90" rx="6"/><rect x="880" y="312" width="90" height="90" rx="6"/></g>
+<text x="815" y="364" font-family="Cinzel,serif" font-size="20" fill="#e2b857" text-anchor="middle" font-weight="700">ROH &amp; EDEL</text></g>
+<g id="crowd"></g>
+<g id="fx"></g>
+</svg>
+</div>
+
+<div class="bar">
+  <button id="serve" class="gold">Bedienen</button>
+  <div class="front" id="front">Noch keine Kundschaft im Laden.</div>
+  <button id="pause">Pause</button>
+  <button id="speed">Tempo ×1</button>
+</div>
+<div class="event" id="event" hidden></div>
+
+<div class="grid" style="margin-top:14px">
+  <section class="card wide"><h2>Warenlager &amp; Preise</h2><div id="prods"></div></section>
+  <section class="card"><h2>Hofstaat</h2><div id="staff"></div></section>
+  <section class="card"><h2>Ausbau des Salons</h2><div id="ups"></div></section>
+  <section class="card wide"><h2>Hofchronik</h2><ul id="log"></ul>
+    <div class="btns" style="margin-top:12px"><button id="reset">Neues Spiel</button></div></section>
+</div>
+</main>
+
+<div class="modal" id="modal" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('de-DE')+' T';
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const DAY=80, SAVE='rohkost-baron-v1';
+
+const P=[
+ {id:'fleisch',n:'Rohes Rinderfilet',cat:'meat',cost:8,fair:18,unlock:0,max:3},
+ {id:'milch',n:'Rohmilch vom Hof',cat:'milk',cost:2,fair:5,unlock:0,max:3},
+ {id:'honig',n:'Krügerhonig',cat:'honey',cost:5,fair:12,unlock:0,max:3},
+ {id:'butter',n:'Rohmilchbutter',cat:'milk',cost:4,fair:10,unlock:350,max:3},
+ {id:'tatar',n:'Wildschwein-Tatar',cat:'meat',cost:15,fair:34,unlock:1400,max:2},
+ {id:'wabe',n:'Goldene Honigwabe',cat:'honey',cost:38,fair:90,unlock:4500,max:2}];
+const PM=Object.fromEntries(P.map(p=>[p.id,p]));
+
+const STAFF=[
+ {id:'schlennert',n:'Schlennert',r:'Haushofmeister',d:['bedient Gäste von selbst (alle 5 s)','bedient alle 3,2 s','bedient alle 2 s'],cost:[200,550,1300],pay:[25,40,60],coat:'#1b1b1b'},
+ {id:'goatis',n:'Goatis',r:'Hüter der Hofziegen',d:['liefert gratis Rohmilch (alle 4 s) und später Butter'],cost:[300],pay:[20],coat:'#5d7a3a'},
+ {id:'arginus',n:'Arginus',r:'Fleischmeister',d:['Gäste zahlen 30 % mehr für Fleisch & Tatar, Einkauf −20 %'],cost:[450],pay:[35],coat:'#7a1f2b'},
+ {id:'repeat',n:'Repeat',r:'Stammkunden-Flüsterer',d:['zufriedene Gäste kommen oft wieder, +20 % Kundschaft'],cost:[600],pay:[30],coat:'#2f4f8a'}];
+const SM=Object.fromEntries(STAFF.map(s=>[s.id,s]));
+
+const UPS=[
+ {id:'keller',n:'Kühlkeller',d:l=>`Lager je Ware: ${cap(l)} → ${cap(l+1)}`,base:120,max:5},
+ {id:'salon',n:'Größerer Salon',d:l=>`Warteschlange ${3+l} → ${4+l}, +15 % Kundschaft`,base:220,max:3},
+ {id:'theke',n:'Goldene Theke',d:()=>'Gäste zahlen 8 % mehr',base:300,max:5},
+ {id:'herold',n:'Herold am Marktplatz',d:()=>'+18 % Kundschaft',base:160,max:5},
+ {id:'krueger',n:'Liefervertrag Imker Krüger',d:()=>'Krüger liefert gratis Honig (alle 6 s) und Waben',base:650,max:1}];
+const upCost=(u,l)=>Math.round(u.base*Math.pow(1.85,l));
+function cap(l){return 15+15*(l??S.up.keller)}
+
+const RANKS=[['Bürger',0],['Junker',250],['Freiherr',800],['Baron',2000],['Graf',5000],['Fürst',12000],['Herzog',25000],['König der Rohkost',60000]];
+const EVENTS=[
+ {n:'Großer Ball im Schloss',d:'Der Adel strömt herbei: +60 % Kundschaft.',arr:1.6},
+ {n:'Fleischfest des Herzogs',d:'Für Fleisch & Tatar wird heute 40 % mehr gezahlt.',meat:1.4},
+ {n:'Goatis’ Ziegen in Hochform',d:'Rohmilch & Butter heute zum halben Einkaufspreis.',milkCost:.5},
+ {n:'Krügers Bienen schwärmen',d:'Honig & Waben heute 50 % günstiger im Einkauf.',honeyCost:.5},
+ {n:'Dauerregen',d:'Kaum Kutschen unterwegs: −30 % Kundschaft.',arr:.7},
+ {n:'Schlennerts Hofklatsch',d:'Schlennert lobt den Laden in allen Salons: Ruf +8.',rep:8}];
+const FIRST=['Gräfin','Baron','Lady','Herzog','Freiherr','Marquise','Fürstin','Lord','Komtess','Vicomte'];
+const LAST=['von Hohenrahm','Kälbersitz','Butterfeld','von Fleischhausen','Honigtau','de Lait','zu Tatarstein','von Wabenau','Rumpsteak-Lippe','von Euterberg','Filetti','zu Sahneck'];
+const COATS=['#2f4f8a','#5b1426','#3d5a3a','#6a3d8a','#8a5a1f','#1f5f6a','#7a2f4a','#444'];
+const SKIN=['#f1cfb2','#e2b08c','#c98e62','#9a6440','#f5dcc6'];
+
+let S, cust=[], outs=[], nextArr=3, paused=false, speed=1, uid=0, timers={}, lastSave=0, modalOpen=false;
+
+function fresh(){return{money:150,earned:0,rep:50,day:1,t:0,
+ stock:{fleisch:6,milch:12,honig:6,butter:0,tatar:0,wabe:0},
+ price:Object.fromEntries(P.map(p=>[p.id,p.fair])),
+ unl:{fleisch:1,milch:1,honig:1},staff:{schlennert:0,goatis:0,arginus:0,repeat:0},
+ up:{keller:0,salon:0,theke:0,herold:0,krueger:0},today:null,ev:null,rank:0,log:[]}}
+function newDay(){S.today={rev:0,cost:0,served:0,lost:0};S.t=0;
+ S.ev=Math.random()<.45?EVENTS.indexOf(pick(EVENTS)):null;
+ const e=ev(); if(e.rep){S.rep=Math.min(100,S.rep+e.rep)}
+ log(`Tag ${S.day} beginnt.`+(S.ev!==null?` Ereignis: ${e.n}.`:''));}
+const ev=()=>S.ev!==null?EVENTS[S.ev]:{};
+
+try{const raw=localStorage.getItem(SAVE); S=raw?JSON.parse(raw):null}catch(e){S=null}
+if(!S||!S.stock){S=fresh();newDay();showIntro()}
+function save(){try{localStorage.setItem(SAVE,JSON.stringify(S))}catch(e){}}
+
+function log(m){const d=Math.floor(S.t/DAY*12)+8;S.log.unshift({t:`Tag ${S.day}, ${String(d).padStart(2,'0')}:00`,m});S.log.length=Math.min(S.log.length,40);renderLog()}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- Kosten & Bereitschaft ---------- */
+function buyCost(p){let c=p.cost,e=ev();
+ if(p.cat==='meat'&&S.staff.arginus)c*=.8;
+ if(p.cat==='milk'&&e.milkCost)c*=e.milkCost;
+ if(p.cat==='honey'&&e.honeyCost)c*=e.honeyCost;
+ return Math.max(1,Math.round(c*10)/10)}
+function pay(p,mult){let w=p.fair*mult*(1+.08*S.up.theke)*(.8+S.rep/250),e=ev();
+ if(p.cat==='meat'){if(S.staff.arginus)w*=1.3;if(e.meat)w*=e.meat}
+ return w}
+function arrInterval(){const e=ev();
+ return 7/(1+.18*S.up.herold+.15*S.up.salon+(S.staff.repeat?.2:0))/(.6+S.rep/125)/(e.arr||1)}
+const qMax=()=>3+S.up.salon;
+
+/* ---------- Kundschaft ---------- */
+const QX=[590,500,410,320,230,140];
+function spawn(ret){
+ const avail=P.filter(p=>S.unl[p.id]); if(!avail.length)return;
+ const vip=!ret&&Math.random()<.08;
+ const name=ret?ret.name:(vip?'Seine Durchlaucht ':'')+pick(FIRST)+' '+pick(LAST);
+ const mult=vip?rnd(1.6,2):rnd(.88,1.38);
+ const n=Math.random()<.35&&avail.length>1?2:1, wants=[], pool=[...avail];
+ for(let i=0;i<n;i++){const p=pool.splice(Math.floor(Math.random()*pool.length),1)[0];
+  wants.push({id:p.id,q:Math.ceil(Math.random()*p.max)+(vip?1:0),w:pay(p,mult)})}
+ const c={id:++uid,name,vip,ret:!!ret,wants,x:-40,tx:QX[cust.length],pat:24,patMax:24,state:'in',
+  coat:ret?ret.coat:pick(COATS),skin:ret?ret.skin:pick(SKIN),hat:ret?ret.hat:(Math.random()<.5?0:1)};
+ cust.push(c); drawCust(c);
+}
+function figure(c){
+ const hat=c.vip?`<path d="M-20-150l6-24 8 14 6-18 6 18 8-14 6 24z" fill="#e2b857" stroke="#8a6414"/>`
+  :c.hat===0?`<rect x="-15" y="-162" width="30" height="32" fill="#111"/><rect x="-15" y="-140" width="30" height="5" fill="#c9a04a"/><rect x="-23" y="-133" width="46" height="5" fill="#111"/>`
+  :`<ellipse cy="-132" rx="28" ry="7" fill="${c.coat}"/><path d="M-16-132q16-26 32 0z" fill="${c.coat}"/><path d="M10-140q22-30 36-10q-20-6-30 14z" fill="#f6ead6"/>`;
+ return `<ellipse cy="2" rx="28" ry="6" fill="#000" opacity=".3"/>
+ <rect x="-14" y="-42" width="11" height="42" fill="#1c1418"/><rect x="3" y="-42" width="11" height="42" fill="#1c1418"/>
+ <path d="M-26-40h52l-8-64h-36z" fill="${c.coat}"/><path d="M0-104l-8 0 8 30 8-30z" fill="#fff"/>
+ <circle cy="-118" r="17" fill="${c.skin}"/><circle cx="6" cy="-120" r="5" fill="none" stroke="#e2b857" stroke-width="1.8"/>
+ <path d="M-6-108q6 4 12 0" stroke="#5b2a1a" stroke-width="2" fill="none"/>${hat}`}
+function bubble(c){const w=c.wants.length*62+16;
+ return `<g class="bub"><g transform="translate(${-w/2} -245)"><rect width="${w}" height="56" rx="12" fill="#fffaf0" stroke="#e2b857" stroke-width="2"/>
+ <path d="M${w/2-8} 56l8 12 8-12z" fill="#fffaf0"/>
+ ${c.wants.map((x,i)=>`<use href="#i-${x.id}" x="${10+i*62}" y="8" width="36" height="36"/><text x="${48+i*62}" y="40" font-size="16" font-weight="700" fill="#2a0a12" font-family="Alegreya Sans,sans-serif">×${x.q}</text>`).join('')}
+ <rect x="8" y="48" width="${w-16}" height="4" rx="2" fill="#ddd"/><rect class="pb" x="8" y="48" width="${w-16}" height="4" rx="2" fill="#4caf50"/></g></g>`}
+function drawCust(c){
+ $('crowd').insertAdjacentHTML('beforeend',`<g class="cust" id="c${c.id}" transform="translate(${c.x} 400)"><title>${c.name}</title>${bubble(c)}${figure(c)}
+ <text class="nm" y="22" font-size="15" text-anchor="middle" fill="#fff" font-family="Alegreya Sans,sans-serif" stroke="#000" stroke-width="3" paint-order="stroke">${c.ret?'Repeat! ':''}${c.name}</text></g>`);
+ c.el=$('c'+c.id);c.pb=c.el.querySelector('.pb');c.bub=c.el.querySelector('.bub');c.nm=c.el.querySelector('.nm');c.bw=+c.pb.getAttribute('width');
+}
+function leave(c,msg,col){c.state='out';c.tx=-80;outs.push(c);
+ if(c.bub)c.bub.remove();c.pb=null;
+ floatText(c.x,msg,col);
+}
+function floatText(x,msg,col){const id='f'+(++uid);
+ $('fx').insertAdjacentHTML('beforeend',`<text id="${id}" x="${x}" y="190" font-size="22" font-weight="700" text-anchor="middle" fill="${col}" stroke="#2a0a12" stroke-width="4" paint-order="stroke" font-family="Alegreya Sans,sans-serif">${msg}</text>`);
+ const el=$(id);let k=0;const iv=setInterval(()=>{k++;el.setAttribute('y',190-k*2);el.setAttribute('opacity',1-k/40);if(k>=40){clearInterval(iv);el.remove()}},30)}
+function front(){const c=cust[0];return c&&c.state==='q'&&Math.abs(c.x-c.tx)<6?c:null}
+
+function serve(c,by){
+ let rev=0,tooDear=false,empty=false,sold=0,want=0;
+ for(const x of c.wants){const p=PM[x.id],pr=S.price[x.id];want+=x.q;
+  if(pr>x.w){tooDear=true;continue}
+  const k=Math.min(x.q,Math.floor(S.stock[x.id]));if(k<x.q)empty=true;
+  S.stock[x.id]-=k;rev+=k*pr;sold+=k}
+ S.money+=rev;S.earned+=rev;S.today.rev+=rev;
+ cust.splice(cust.indexOf(c),1);
+ const who=by?` (${by})`:'';
+ if(sold===want){S.today.served++;S.rep=Math.min(100,S.rep+(c.vip?3:1));
+  leave(c,'+'+fmt(rev),'#ffd76a');
+  if(c.vip)log(`${c.name} war entzückt und zahlte ${fmt(rev)}${who}.`);
+  if(S.staff.repeat&&Math.random()<.35){const r=c;setTimeout(()=>{if(cust.length<qMax())spawn(r)},rnd(8000,15000)/speed)}}
+ else if(sold>0){S.today.served++;leave(c,'+'+fmt(rev)+(tooDear?' · teils zu teuer':' · teils aus'),'#ffb36a');S.rep=Math.max(0,S.rep-.5)}
+ else{S.today.lost++;S.rep=Math.max(0,S.rep-(tooDear?2:1.5));
+  leave(c,tooDear?'Unverschämt teuer!':'Ausverkauft?!','#ff8a8a');
+  if(c.vip||Math.random()<.4)log(`${c.name} verließ empört den Laden: ${tooDear?'zu teuer':'nichts mehr da'}.`)}
+ checkRank();renderAll();
+}
+
+/* ---------- Ränge ---------- */
+function checkRank(){let r=0;RANKS.forEach((x,i)=>{if(S.earned>=x[1])r=i});
+ if(r>S.rank){S.rank=r;toast(`Neuer Adelstitel: ${RANKS[r][0]}!`);log(`Der König verleiht Ihnen den Titel „${RANKS[r][0]}“.`);
+  if(r===RANKS.length-1)setTimeout(winDlg,600)}}
+
+/* ---------- Szene: Regale & Hofstaat ---------- */
+function drawShelvesFixed(){let h='';
+ for(const y of [116,186])h+=`<rect x="640" y="${y}" width="340" height="9" fill="#c9a04a"/><rect x="640" y="${y+9}" width="340" height="6" fill="#3e1f0e"/>`;
+ P.filter(p=>S.unl[p.id]).forEach((p,i)=>{const y=i<3?72:142,x=652+(i%3)*112;
+  const n=S.stock[p.id]>0?Math.min(3,Math.ceil(S.stock[p.id]/cap()*3)):0;
+  for(let k=0;k<n;k++)h+=`<use href="#i-${p.id}" x="${x+k*26}" y="${y}" width="44" height="44"/>`});
+ $('shelves').innerHTML=h}
+const STPOS={schlennert:[700,350],arginus:[785,350],repeat:[962,350],goatis:[175,318]};
+function drawStaff(){let h='';
+ for(const s of STAFF){if(!S.staff[s.id])continue;const[x,y]=STPOS[s.id];
+  const behind=x>=640;
+  h+=`<g transform="translate(${x} ${y}) scale(.72)">
+  ${s.id==='goatis'?`<g transform="translate(60 0)"><ellipse cx="0" cy="-34" rx="34" ry="20" fill="#f1ece2"/><rect x="-26" y="-20" width="6" height="20" fill="#8a7a66"/><rect x="18" y="-20" width="6" height="20" fill="#8a7a66"/><circle cx="34" cy="-52" r="12" fill="#f1ece2"/><path d="M30-62q-4-14 8-16M38-62q2-12 12-12" stroke="#8a7a66" stroke-width="3" fill="none"/><path d="M38-42l4 10" stroke="#ddd" stroke-width="4"/></g>`:''}
+  <rect x="-13" y="-42" width="10" height="42" fill="#1c1418"/><rect x="3" y="-42" width="10" height="42" fill="#1c1418"/>
+  <path d="M-25-40h50l-8-64h-34z" fill="${s.coat}"/><path d="M0-104l-7 0 7 26 7-26z" fill="#fff"/>
+  <circle cy="-118" r="16" fill="#eac4a4"/>
+  ${s.id==='schlennert'?'<path d="M-12-110q12 10 24 0" stroke="#ddd" stroke-width="4" fill="none"/><path d="M-16-124q16-18 32 0" fill="#ccc"/>':''}
+  ${s.id==='arginus'?'<rect x="-14" y="-100" width="28" height="50" fill="#fff" opacity=".9"/><path d="M-16-130h32q-4-20-16-20t-16 20z" fill="#fff"/>':''}
+  ${s.id==='repeat'?'<rect x="-14" y="-160" width="28" height="28" fill="#2f4f8a"/><rect x="-22" y="-134" width="44" height="5" fill="#111"/>':''}
+  ${s.id==='goatis'?'<path d="M-20-128q20-20 40 0z" fill="#8a5a1f"/><line x1="-26" y1="-100" x2="-34" y2="0" stroke="#6b4a2a" stroke-width="4"/>':''}
+  <text y="${behind?-176:24}" font-size="20" text-anchor="middle" fill="#ffe7a3" stroke="#000" stroke-width="4" paint-order="stroke" font-family="Cinzel,serif" font-weight="700">${s.n}</text></g>`}
+ $('staffG').innerHTML=h}
+
+/* ---------- Panels ---------- */
+function priceTag(p){const r=S.price[p.id]/p.fair;
+ return r<.9?['günstig','#8fd19e']:r<=1.15?['fair','#f6ead6']:r<=1.45?['gehoben','#ffd76a']:['Wucher','#ff8a8a']}
+function buildProds(){
+ $('prods').innerHTML=P.map(p=>S.unl[p.id]?`<div class="prod">
+  <svg viewBox="0 0 40 40" aria-hidden="true"><use href="#i-${p.id}"/></svg>
+  <div class="nm"><b>${p.n}</b><span>Bestand <b style="display:inline" id="st-${p.id}"></b> · Einkauf <span id="bc-${p.id}"></span> · Marktwert ${fmt(p.fair)}</span><div class="stockbar"><i id="sb-${p.id}"></i></div></div>
+  <span class="tag" id="tg-${p.id}"></span>
+  <div class="ctl"><span class="price"><button data-a="pm" data-p="${p.id}" aria-label="Preis senken">−</button><output id="pr-${p.id}"></output><button data-a="pp" data-p="${p.id}" aria-label="Preis erhöhen">+</button></span>
+  <button data-a="b5" data-p="${p.id}" id="b5-${p.id}">+5 kaufen</button><button data-a="bf" data-p="${p.id}" id="bf-${p.id}" class="gold">Auffüllen</button></div></div>`
+  :`<div class="prod"><svg viewBox="0 0 40 40" aria-hidden="true" style="opacity:.4"><use href="#i-${p.id}"/></svg>
+  <div class="nm"><b>${p.n}</b><span>Noch nicht im Sortiment · Marktwert ${fmt(p.fair)}</span></div>
+  <button data-a="ul" data-p="${p.id}" id="ul-${p.id}">Ins Sortiment (${fmt(p.unlock)})</button></div>`).join('');
+}
+function buildStaff(){
+ $('staff').innerHTML=STAFF.map(s=>{const l=S.staff[s.id],mx=s.cost.length;
+  return `<div class="row"><svg class="portrait" viewBox="-30 -150 60 70"><circle cy="-118" r="16" fill="#eac4a4"/><path d="M-25-80l6-24h38l6 24z" fill="${s.coat}"/><path d="M0-104l-6 0 6 20 6-20z" fill="#fff"/></svg>
+  <div class="txt"><b>${s.n} · ${s.r}${l?` <span class="tag">Stufe ${l}</span>`:''}</b><span>${s.d[Math.min(l,s.d.length-1)]}. Lohn ${fmt(s.pay[Math.max(0,l-1)])}/Tag</span></div>
+  ${l<mx?`<button data-a="hire" data-p="${s.id}" id="hi-${s.id}">${l?'Befördern':'Einstellen'} ${fmt(s.cost[l])}</button>`:'<span class="tag">Im Dienst</span>'}</div>`}).join('')}
+function buildUps(){
+ $('ups').innerHTML=UPS.map(u=>{const l=S.up[u.id];
+  return `<div class="row"><div class="txt"><b>${u.n}${u.max>1?` <span class="tag">${l}/${u.max}</span>`:''}</b><span>${l<u.max?u.d(l):'Vollständig ausgebaut'}</span></div>
+  ${l<u.max?`<button data-a="up" data-p="${u.id}" id="up-${u.id}">${fmt(upCost(u,l))}</button>`:'<span class="tag">Fertig</span>'}</div>`}).join('')}
+function renderLog(){$('log').innerHTML=S.log.map(x=>`<li><span class="t">${x.t}</span>${x.m}</li>`).join('')}
+function buildAll(){buildProds();buildStaff();buildUps();drawStaff();renderAll()}
+
+function renderAll(){
+ $('sMoney').textContent=fmt(S.money);$('sMoney').className=S.money<0?'neg':'';
+ $('sRep').textContent=Math.round(S.rep)+' / 100';
+ const r=S.rank,nx=RANKS[r+1];$('sRank').textContent=RANKS[r][0];
+ $('sRankNext').textContent=nx?`nächster: ${nx[0]} ab ${fmt(nx[1])} Umsatz`:'Höchster Titel erreicht';
+ $('sRankBar').style.width=(nx?Math.min(100,(S.earned-RANKS[r][1])/(nx[1]-RANKS[r][1])*100):100)+'%';
+ const h=8+S.t/DAY*12;$('sDay').textContent=`Tag ${S.day} · ${String(Math.floor(h)).padStart(2,'0')}:${String(Math.floor(h%1*60/10)*10).padStart(2,'0')}`;
+ $('sDayRest').textContent=paused?'Pausiert':'Ladenschluss um 20:00';
+ for(const p of P){if(!S.unl[p.id]){const b=$('ul-'+p.id);if(b)b.disabled=S.money<p.unlock;continue}
+  const st=S.stock[p.id],c=cap(),bc=buyCost(p);
+  $('st-'+p.id).textContent=`${Math.floor(st)}/${c}`;$('sb-'+p.id).style.width=Math.min(100,st/c*100)+'%';
+  $('bc-'+p.id).textContent=fmt(bc);$('pr-'+p.id).textContent=fmt(S.price[p.id]);
+  const [t,col]=priceTag(p),tg=$('tg-'+p.id);tg.textContent=t;tg.style.color=col;
+  const n5=Math.min(5,c-Math.floor(st));$('b5-'+p.id).disabled=n5<=0||S.money<bc*n5;
+  $('bf-'+p.id).disabled=Math.floor(st)>=c||S.money<bc;
+  $('bf-'+p.id).textContent=Math.floor(st)>=c?'Voll':`Auffüllen ${fmt(Math.min(c-Math.floor(st),Math.floor(S.money/bc))*bc)}`}
+ for(const s of STAFF){const b=$('hi-'+s.id);if(b)b.disabled=S.money<s.cost[S.staff[s.id]]}
+ for(const u of UPS){const b=$('up-'+u.id);if(b)b.disabled=S.money<upCost(u,S.up[u.id])}
+ const f=front();
+ $('front').innerHTML=f?`<b>${f.name}</b> wünscht ${f.wants.map(x=>`${x.q}× ${PM[x.id].n}`).join(' und ')}.`:(cust.length?'Kundschaft ist auf dem Weg zur Theke …':'Noch keine Kundschaft im Laden.');
+ $('serve').disabled=!f||paused;
+ const e=ev();$('event').hidden=S.ev===null;if(S.ev!==null)$('event').innerHTML=`<b>Heute: ${e.n}.</b> ${e.d}`;
+ drawShelvesFixed();
+}
+
+/* ---------- Aktionen ---------- */
+function buy(p,n){const bc=buyCost(p);n=Math.min(n,cap()-Math.floor(S.stock[p.id]),Math.floor(S.money/bc));if(n<=0)return;
+ S.money-=n*bc;S.today.cost+=n*bc;S.stock[p.id]=Math.floor(S.stock[p.id])+n;renderAll()}
+document.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;
+ const a=b.dataset.a,id=b.dataset.p,p=PM[id];
+ if(a==='pm'||a==='pp'){const step=Math.max(1,Math.round(p.fair*.05));
+  S.price[id]=Math.min(p.fair*3,Math.max(1,S.price[id]+(a==='pp'?step:-step)));renderAll()}
+ else if(a==='b5')buy(p,5);
+ else if(a==='bf')buy(p,999);
+ else if(a==='ul'&&S.money>=p.unlock){S.money-=p.unlock;S.unl[id]=1;S.stock[id]=5;log(`${p.n} ist nun im Sortiment.`);toast(`${p.n} im Sortiment!`);buildAll()}
+ else if(a==='hire'){const s=SM[id],l=S.staff[id];if(S.money<s.cost[l])return;S.money-=s.cost[l];S.staff[id]=l+1;
+  log(l?`${s.n} wurde befördert (Stufe ${l+1}).`:`${s.n} tritt als ${s.r} in Ihre Dienste.`);toast(`${s.n} ${l?'befördert':'eingestellt'}!`);buildAll()}
+ else if(a==='up'){const u=UPS.find(x=>x.id===id),c=upCost(u,S.up[id]);if(S.money<c)return;S.money-=c;S.up[id]++;
+  log(`${u.n} ausgebaut (Stufe ${S.up[id]}).`);buildAll()}
+});
+function serveFront(){const f=front();if(f&&!paused)serve(f)}
+$('serve').onclick=serveFront;
+$('crowd').addEventListener('click',serveFront);
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'Weiter':'Pause';renderAll()};
+$('speed').onclick=()=>{speed=speed===1?2:speed===2?3:1;$('speed').textContent='Tempo ×'+speed};
+document.addEventListener('keydown',e=>{if(modalOpen)return;if(e.key===' '&&!e.target.closest('button')){e.preventDefault();serveFront()}});
+$('reset').onclick=()=>dialog(`<h2>Neues Spiel?</h2><p>Ihr ganzes Vermögen, Ihr Titel und Ihr Hofstaat gehen verloren.</p><div class="btns"><button class="gold" data-d="yes">Ja, neu beginnen</button><button data-d="no">Abbrechen</button></div>`,
+ k=>{if(k==='yes'){[...cust,...outs].forEach(c=>c.el.remove());cust=[];outs=[];S=fresh();newDay();buildAll();save();showIntro()}});
+
+/* ---------- Dialoge ---------- */
+function dialog(html,cb){modalOpen=true;$('dlg').innerHTML=html;$('modal').hidden=false;
+ const b=$('dlg').querySelector('button');b&&b.focus();
+ $('dlg').onclick=e=>{const t=e.target.closest('button[data-d]');if(!t)return;$('modal').hidden=true;modalOpen=false;cb&&cb(t.dataset.d)}}
+function showIntro(){dialog(`<h2>Willkommen, Euer Hochwohlgeboren!</h2>
+ <p>Sie führen den vornehmsten Feinkostladen des Reiches: rohes Fleisch, Rohmilch und den berühmten <b>Krügerhonig</b>. Der Adel steht Schlange.</p>
+ <p><b>So geht’s:</b> Klicken Sie auf „Bedienen“ (oder die Leertaste), sobald ein Gast an der Theke steht. Kaufen Sie Ware nach, stellen Sie Preise ein – zu teuer, und die Herrschaften rauschen empört davon.</p>
+ <p>Stellen Sie <b>Schlennert</b>, <b>Goatis</b>, <b>Arginus</b> und <b>Repeat</b> ein, bauen Sie den Salon aus und steigen Sie vom Bürger zum <b>König der Rohkost</b> auf.</p>
+ <div class="btns"><button class="gold" data-d="go">Laden öffnen</button></div>`)}
+function endDay(){paused=true;
+ const pay=STAFF.reduce((a,s)=>a+(S.staff[s.id]?s.pay[S.staff[s.id]-1]:0),0),rent=15+15*S.up.salon,T=S.today;
+ S.money-=pay+rent;const net=T.rev-T.cost-pay-rent;
+ cust.forEach(c=>c.el.remove());cust=[];const d=S.day;
+ if(S.money<0){S.rep=Math.max(0,S.rep-5);log('Schulden! Der Hof tuschelt – Ruf −5.')}
+ S.day++;newDay();
+ dialog(`<h2>Ladenschluss · Tag ${d}</h2><table>
+ <tr><td>Bediente Gäste</td><td>${T.served}</td></tr><tr><td>Verärgerte Gäste</td><td>${T.lost}</td></tr>
+ <tr><td>Umsatz</td><td class="pos">+${fmt(T.rev)}</td></tr><tr><td>Wareneinkauf</td><td class="neg">−${fmt(T.cost)}</td></tr>
+ <tr><td>Löhne des Hofstaats</td><td class="neg">−${fmt(pay)}</td></tr><tr><td>Pacht für den Salon</td><td class="neg">−${fmt(rent)}</td></tr>
+ <tr><td><b>Gewinn des Tages</b></td><td class="${net>=0?'pos':'neg'}"><b>${net>=0?'+':'−'}${fmt(Math.abs(net))}</b></td></tr></table>
+ <p>Kasse: <b>${fmt(S.money)}</b> · Titel: <b>${RANKS[S.rank][0]}</b></p>
+ <div class="btns"><button class="gold" data-d="next">Nächster Tag</button></div>`,
+ ()=>{paused=false;$('pause').textContent='Pause';nextArr=2;buildAll();save()});
+ renderAll();save();
+}
+function winDlg(){dialog(`<h2>König der Rohkost!</h2><p>Sie haben ${fmt(S.earned)} umgesetzt. Ganz Europa bestellt bei Ihnen – Schlennert weint vor Stolz, Goatis’ Ziegen meckern im Chor.</p><p>Sie können einfach weiterspielen und Ihr Vermögen mehren.</p><div class="btns"><button class="gold" data-d="ok">Weiterregieren</button></div>`)}
+
+/* ---------- Spielschleife ---------- */
+let last=performance.now(),acc=0;
+function loop(now){const realDt=Math.min(.1,(now-last)/1000);last=now;
+ const run=!paused&&!modalOpen, dt=run?realDt*speed:0;
+ if(run){S.t+=dt;
+  nextArr-=dt;if(nextArr<=0){if(cust.length<qMax())spawn();nextArr=arrInterval()*rnd(.6,1.4)}
+  // Hofstaat
+  const sl=S.staff.schlennert;
+  if(sl){timers.s=(timers.s||0)+dt;const iv=[5,3.2,2][sl-1];if(timers.s>=iv){const f=front();if(f){serve(f,'Schlennert');timers.s=0}else timers.s=iv}}
+  if(S.staff.goatis){timers.g=(timers.g||0)+dt;if(timers.g>=4){timers.g=0;if(S.stock.milch<cap())S.stock.milch++}
+   if(S.unl.butter){timers.gb=(timers.gb||0)+dt;if(timers.gb>=9){timers.gb=0;if(S.stock.butter<cap())S.stock.butter++}}}
+  if(S.up.krueger){timers.k=(timers.k||0)+dt;if(timers.k>=6){timers.k=0;if(S.stock.honig<cap())S.stock.honig++}
+   if(S.unl.wabe){timers.kw=(timers.kw||0)+dt;if(timers.kw>=30){timers.kw=0;if(S.stock.wabe<cap())S.stock.wabe++}}}
+  // Geduld
+  for(const c of [...cust]){if(c.state==='out')continue;c.pat-=dt;
+   if(c.pat<=0){cust.splice(cust.indexOf(c),1);S.today.lost++;S.rep=Math.max(0,S.rep-2);leave(c,'Unerhört, diese Wartezeit!','#ff8a8a');renderAll()}}
+  acc+=dt;if(acc>.25){acc=0;renderAll()}
+  if(S.t>=DAY)endDay();
+  if(now-lastSave>10000){lastSave=now;save()}
+ }
+ // Bewegung (auch bei Pause sichtbar ruhig)
+ cust.forEach((c,i)=>{c.tx=QX[i];c.bub&&c.bub.setAttribute('transform',i%2?'translate(0 -66)':'');c.nm&&c.nm.setAttribute('visibility',i===0?'visible':'hidden');if(c.state==='in'&&Math.abs(c.x-c.tx)<6)c.state='q'});
+ const all=[...cust,...outs];
+ for(const c of all){const sp=(c.state==='out'?260:170)*(run?speed:1)*realDt;
+  if(!run&&c.state!=='out')continue;
+  const d=c.tx-c.x;c.x+=Math.sign(d)*Math.min(Math.abs(d),sp);
+  c.el.setAttribute('transform',`translate(${c.x.toFixed(1)} 400)`);
+  if(c.state!=='out'&&c.pb){const r=Math.max(0,c.pat/c.patMax);c.pb.setAttribute('width',(c.bw*r).toFixed(1));c.pb.setAttribute('fill',r>.5?'#4caf50':r>.25?'#e2a92b':'#d9433b')}
+  if(c.state==='out'&&c.x<=-70){c.el.remove();c.dead=true}}
+ outs=outs.filter(c=>!c.dead);
+ requestAnimationFrame(loop)}
+
+buildAll();renderLog();
+if(!modalOpen&&S.t>0)log('Willkommen zurück im Laden!');
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
